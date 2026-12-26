@@ -53,6 +53,13 @@ private final class ToolbarHover: ObservableObject {
 
 private let toolbarSpace = "toolbar"
 
+/// Concentric corners: the bar radius is the item radius plus the padding around the items.
+private enum Metrics {
+    static let barPadding: CGFloat = 5
+    static let itemRadius: CGFloat = 9
+    static let barRadius: CGFloat = itemRadius + barPadding
+}
+
 private struct HoverFramesKey: PreferenceKey {
     static var defaultValue: [String: CGRect] { [:] }
     static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) {
@@ -185,10 +192,9 @@ private struct ToolbarView: View {
             IconButton(id: "close", symbol: "xmark", selected: false, hoverFill: Color(red: 1, green: 0.27, blue: 0.23)) { perform(.exit) }
                 .help(label("Stop drawing", .exit))
         }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 5)
+        .padding(Metrics.barPadding)
         .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: Metrics.barRadius, style: .continuous)
                 .fill(Color(white: 0.08).opacity(0.9))
                 .shadow(color: .black.opacity(0.3), radius: 10, y: 4)
         )
@@ -234,7 +240,7 @@ private struct IconButton: View {
                     .foregroundStyle(selected ? Color.black : Color.white.opacity(hovered || pressed ? 1 : 0.85))
                     .frame(width: 30, height: 30)
                     .background(
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        RoundedRectangle(cornerRadius: Metrics.itemRadius, style: .continuous)
                             .fill(background(hovered: hovered, pressed: pressed))
                     )
                     .contentShape(Rectangle())
@@ -296,7 +302,7 @@ private struct WidthButton: View {
                     .frame(width: min(width + 3, 16), height: min(width + 3, 16))
                     .frame(width: 26, height: 30)
                     .background(
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        RoundedRectangle(cornerRadius: Metrics.itemRadius, style: .continuous)
                             .fill(.white.opacity(selected ? 0.22 : pressed ? 0.2 : hovered ? 0.13 : 0))
                     )
                     .contentShape(Rectangle())

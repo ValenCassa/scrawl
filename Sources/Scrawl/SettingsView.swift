@@ -52,6 +52,8 @@ private struct GeneralTab: View {
                 }
             }
 
+            UpdatesSection(updater: Updater.shared)
+
             Section("Drawing") {
                 Toggle("Show toolbar when drawing starts", isOn: $settings.showToolbar)
                 Toggle(isOn: $settings.returnToSelect) {
@@ -66,6 +68,55 @@ private struct GeneralTab: View {
         }
         .formStyle(.grouped)
         .onAppear { settings.refreshLaunchAtLogin() }
+    }
+}
+
+private struct UpdatesSection: View {
+    @ObservedObject var updater: Updater
+
+    var body: some View {
+        Section("Updates") {
+            LabeledContent("Version", value: updater.currentVersion)
+            Toggle("Check for updates automatically", isOn: $updater.checksAutomatically)
+            HStack {
+                statusText
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                if let release = updater.availableRelease {
+                    Button("Update to \(release.version) and Relaunch") {
+                        Task { await updater.install(release) }
+                    }
+                    .buttonStyle(.borderedProminent)
+                } else {
+                    Button("Check Now") { Task { await updater.check() } }
+                        .disabled(updater.status == .checking || updater.status == .installing)
+                }
+            }
+            if let release = updater.availableRelease, !release.notes.isEmpty {
+                Text(release.notes)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(8)
+                    .textSelection(.enabled)
+            }
+        }
+    }
+
+    @ViewBuilder private var statusText: some View {
+        switch updater.status {
+        case .idle: Text(" ")
+        case .checking: Text("Checking…")
+        case .upToDate: Text("You're up to date\(checkedSuffix)")
+        case .available(let release): Text("Version \(release.version) is available")
+        case .installing: Text("Downloading and installing…")
+        case .failed(let message): Text(message).foregroundStyle(.red)
+        }
+    }
+
+    private var checkedSuffix: String {
+        guard let date = updater.lastChecked else { return "" }
+        return " · checked \(date.formatted(date: .omitted, time: .shortened))"
     }
 }
 

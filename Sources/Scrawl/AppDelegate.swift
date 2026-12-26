@@ -31,6 +31,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             defaults.set(true, forKey: "hasLaunchedBefore")
             openSettings()
         }
+
+        Updater.shared.start()
     }
 
     // Opening the app again (Finder, Spotlight) shows settings, which matters when the menu bar icon is hidden.
@@ -39,7 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return false
     }
 
-    /// scrawl://toggle, scrawl://start, scrawl://stop, scrawl://settings (handy for Stream Deck, Raycast, Shortcuts).
+    /// scrawl://toggle, start, stop, settings, update (handy for Stream Deck, Raycast, Shortcuts).
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls where url.scheme == "scrawl" {
             switch url.host {
@@ -47,6 +49,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             case "start": overlay.enter()
             case "stop": overlay.exit()
             case "settings": openSettings()
+            case "update":
+                Task {
+                    if case .available(let release) = await Updater.shared.check() {
+                        await Updater.shared.install(release)
+                    }
+                }
             default: break
             }
         }
@@ -68,6 +76,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
 
+        if let release = Updater.shared.availableRelease {
+            let update = NSMenuItem(title: "Update to \(release.version)…", action: #selector(installUpdate), keyEquivalent: "")
+            update.target = self
+            update.image = NSImage(systemSymbolName: "arrow.down.circle.fill", accessibilityDescription: nil)
+            menu.addItem(update)
+            menu.addItem(.separator())
+        }
+
         let toggle = NSMenuItem(
             title: overlay.isActive ? "Stop Drawing" : "Start Drawing",
             action: #selector(toggleDrawing),
@@ -83,10 +99,57 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         prefs.target = self
         menu.addItem(prefs)
 
+        let check = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
+        check.target = self
+        menu.addItem(check)
+
         menu.addItem(.separator())
 
         let quit = NSMenuItem(title: "Quit Scrawl", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quit)
+    }
+
+    @objc private func checkForUpdates() {
+        Task {
+            let status = await Updater.shared.check()
+            switch status {
+            case .available(let release):
+                confirmUpdate(release)
+            case .upToDate:
+                showAlert("You're up to date", "Scrawl \(Updater.shared.currentVersion) is the latest version.")
+            case .failed(let message):
+                showAlert("Couldn't check for updates", message)
+            default:
+                break
+            }
+        }
+    }
+
+    @objc private func installUpdate() {
+        guard let release = Updater.shared.availableRelease else { return }
+        confirmUpdate(release)
+    }
+
+    private func confirmUpdate(_ release: Updater.Release) {
+        let alert = NSAlert()
+        alert.messageText = "Scrawl \(release.version) is available"
+        let notes = release.notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        alert.informativeText = "You have \(Updater.shared.currentVersion). Scrawl will quit, update and reopen."
+            + (notes.isEmpty ? "" : "\n\n" + String(notes.prefix(600)))
+        alert.addButton(withTitle: "Update and Relaunch")
+        alert.addButton(withTitle: "Later")
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertFirstButtonReturn {
+            Task { await Updater.shared.install(release) }
+        }
+    }
+
+    private func showAlert(_ title: String, _ message: String) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = message
+        NSApp.activate(ignoringOtherApps: true)
+        alert.runModal()
     }
 
     @objc private func toggleDrawing() {
