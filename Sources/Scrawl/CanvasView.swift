@@ -1,6 +1,20 @@
 import AppKit
 import Combine
 
+/// ↩ adds a line like Excalidraw; ⌘↩ finishes (as do Esc and clicking away).
+private final class CanvasTextView: NSTextView {
+    var onCommit: (() -> Void)?
+
+    override func keyDown(with event: NSEvent) {
+        let isReturn = event.keyCode == 36 || event.keyCode == 76
+        if isReturn, event.modifierFlags.contains(.command) {
+            onCommit?()
+            return
+        }
+        super.keyDown(with: event)
+    }
+}
+
 final class CanvasView: NSView, NSTextViewDelegate {
     weak var controller: OverlayController?
     private let state: DrawState
@@ -742,7 +756,8 @@ final class CanvasView: NSView, NSTextViewDelegate {
             initial = s
         }
 
-        let view = NSTextView(frame: NSRect(origin: origin, size: NSSize(width: 2, height: lineHeight)))
+        let view = CanvasTextView(frame: NSRect(origin: origin, size: NSSize(width: 2, height: lineHeight)))
+        view.onCommit = { [weak self] in self?.commitText() }
         view.drawsBackground = false
         view.isRichText = false
         view.importsGraphics = false
@@ -799,11 +814,6 @@ final class CanvasView: NSView, NSTextViewDelegate {
     func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
         switch selector {
         case #selector(NSResponder.cancelOperation(_:)):
-            commitText()
-            return true
-        case #selector(NSResponder.insertNewline(_:)):
-            // ⇧↩ adds a line, ↩ finishes.
-            if NSApp.currentEvent?.modifierFlags.contains(.shift) == true { return false }
             commitText()
             return true
         default:

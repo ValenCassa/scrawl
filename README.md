@@ -65,7 +65,7 @@ While dragging, hold **⇧** for straight 45° lines, squares and circles, and *
 
 ### Text
 
-Press **T** (or pick the text tool), then click where the text should go and type. **↩** finishes, **⇧↩** adds a line. Text uses [Excalifont](https://plus.excalidraw.com/excalifont) (OFL-1.1), bundled with the app.
+Press **T** (or pick the text tool), then click where the text should go and type. **↩** adds a line; **Esc**, **⌘↩** or clicking away finishes. Text uses [Excalifont](https://plus.excalidraw.com/excalifont) (OFL-1.1), bundled with the app.
 
 ## Automation
 

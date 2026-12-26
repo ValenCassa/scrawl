@@ -151,7 +151,7 @@ private struct ShortcutsTab: View {
             Section {
                 LabeledContent("Straight lines, squares, circles", value: "Hold ⇧")
                 LabeledContent("Draw shapes from the center", value: "Hold ⌥")
-                LabeledContent("Finish typing text", value: "↩ or Esc")
+                LabeledContent("Finish typing text", value: "Esc, ⌘↩ or click away")
             } header: {
                 Text("While dragging")
             } footer: {
