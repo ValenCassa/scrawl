@@ -1,12 +1,13 @@
 import AppKit
 
 enum Tool: String, CaseIterable, Identifiable {
-    case pen, highlighter, line, arrow, rectangle, ellipse, text, laser, eraser
+    case select, pen, highlighter, line, arrow, rectangle, ellipse, text, laser, eraser
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .select: return "Select"
         case .pen: return "Pen"
         case .highlighter: return "Highlighter"
         case .line: return "Line"
@@ -21,6 +22,7 @@ enum Tool: String, CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
+        case .select: return "cursorarrow"
         case .pen: return "pencil.tip"
         case .highlighter: return "highlighter"
         case .line: return "line.diagonal"

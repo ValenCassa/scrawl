@@ -2,9 +2,10 @@ import Carbon.HIToolbox
 
 /// Everything you can bind to a key while drawing.
 enum Action: String, CaseIterable, Identifiable {
-    case pen, highlighter, line, arrow, rectangle, ellipse, text, laser, eraser
+    case select, pen, highlighter, line, arrow, rectangle, ellipse, text, laser, eraser
     case color1, color2, color3, color4, color5, color6, color7, color8
     case thinner, thicker, toggleFill, whiteboard, blackboard
+    case deleteSelection, duplicate, selectAll
     case undo, redo, clear, toggleToolbar, exit
 
     enum Group: String, CaseIterable {
@@ -37,6 +38,9 @@ enum Action: String, CaseIterable, Identifiable {
         case .toggleFill: return "Fill shapes on/off"
         case .whiteboard: return "Whiteboard background"
         case .blackboard: return "Blackboard background"
+        case .deleteSelection: return "Delete selection"
+        case .duplicate: return "Duplicate selection"
+        case .selectAll: return "Select all"
         case .undo: return "Undo"
         case .redo: return "Redo"
         case .clear: return "Clear everything"
@@ -47,6 +51,7 @@ enum Action: String, CaseIterable, Identifiable {
     }
 
     static let defaults: [Action: Shortcut] = [
+        .select: Shortcut(kVK_ANSI_V),
         .pen: Shortcut(kVK_ANSI_P),
         .highlighter: Shortcut(kVK_ANSI_H),
         .line: Shortcut(kVK_ANSI_L),
@@ -71,7 +76,10 @@ enum Action: String, CaseIterable, Identifiable {
         .blackboard: Shortcut(kVK_ANSI_B),
         .undo: Shortcut(kVK_ANSI_Z, .command),
         .redo: Shortcut(kVK_ANSI_Z, [.command, .shift]),
-        .clear: Shortcut(kVK_Delete),
+        .deleteSelection: Shortcut(kVK_Delete),
+        .duplicate: Shortcut(kVK_ANSI_D, .command),
+        .selectAll: Shortcut(kVK_ANSI_A, .command),
+        .clear: Shortcut(kVK_Delete, .command),
         .toggleToolbar: Shortcut(kVK_Tab),
         .exit: Shortcut(kVK_Escape),
     ]

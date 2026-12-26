@@ -15,7 +15,6 @@ final class OverlayWindow: NSPanel {
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         ignoresMouseEvents = false
         acceptsMouseMovedEvents = true
-        isFloatingPanel = true
         hidesOnDeactivate = false
         becomesKeyOnlyIfNeeded = false
         isReleasedWhenClosed = false
@@ -107,12 +106,27 @@ final class OverlayController {
             perform(action)
             return true
         }
+        if let canvas = activeCanvas, canvas.hasSelection, let (dx, dy) = Self.nudge(for: event) {
+            canvas.nudgeSelection(dx: dx, dy: dy)
+            return true
+        }
         // Escape always gets you out, even if it was rebound or unbound.
         if event.keyCode == UInt16(kVK_Escape) {
-            exit()
+            perform(.exit)
             return true
         }
         return false
+    }
+
+    private static func nudge(for event: NSEvent) -> (CGFloat, CGFloat)? {
+        let step: CGFloat = event.modifierFlags.contains(.shift) ? 10 : 1
+        switch Int(event.keyCode) {
+        case kVK_LeftArrow: return (-step, 0)
+        case kVK_RightArrow: return (step, 0)
+        case kVK_UpArrow: return (0, -step)
+        case kVK_DownArrow: return (0, step)
+        default: return nil
+        }
     }
 
     func perform(_ action: Action) {
@@ -130,11 +144,22 @@ final class OverlayController {
         case .toggleFill: state.filled.toggle()
         case .whiteboard: state.toggleBackdrop(.whiteboard)
         case .blackboard: state.toggleBackdrop(.blackboard)
+        case .deleteSelection: activeCanvas?.deleteSelection()
+        case .duplicate: activeCanvas?.duplicateSelection()
+        case .selectAll:
+            state.tool = .select
+            activeCanvas?.selectAll()
         case .undo: activeCanvas?.undo()
         case .redo: activeCanvas?.redo()
         case .clear: activeCanvas?.clear()
         case .toggleToolbar: toggleToolbar()
-        case .exit: exit()
+        case .exit:
+            // First Esc drops the selection, the next one stops drawing.
+            if let canvas = activeCanvas, canvas.hasSelection {
+                canvas.clearSelection()
+            } else {
+                exit()
+            }
         default: break
         }
     }

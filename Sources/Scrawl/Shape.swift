@@ -7,29 +7,60 @@ struct Shape {
         case arrow(CGPoint, CGPoint)
         case rect(CGRect)
         case ellipse(CGRect)
+        /// Text with its unrotated top-left corner.
         case text(String, CGPoint)
     }
 
+    var id = UUID()
     var kind: Kind
     var color: NSColor
     var width: CGFloat
     var filled = false
     var highlighter = false
     var glow = false
+    /// Set when text is resized by hand; otherwise the size follows `width`.
+    var fontSize: CGFloat?
+    /// Radians around the center. Points-based kinds bake rotation into their points instead.
+    var rotation: CGFloat = 0
 
     var lineWidth: CGFloat {
         if highlighter { return max(width * 4, 12) }
-        if glow { return max(width, 4) }
+        if glow { return max(width + 3, 6) }
         return width
     }
 
-    var font: NSFont { .systemFont(ofSize: max(16, 12 + width * 3.5), weight: .semibold) }
+    var font: NSFont { Fonts.excalifont(size: fontSize ?? max(20, 14 + width * 4)) }
+
+    var isText: Bool {
+        if case .text = kind { return true }
+        return false
+    }
+
+    var canFill: Bool {
+        switch kind {
+        case .rect, .ellipse: return true
+        default: return false
+        }
+    }
 
     func attributedText(_ string: String, alpha: CGFloat = 1) -> NSAttributedString {
         NSAttributedString(string: string, attributes: [
             .font: font,
             .foregroundColor: color.withAlphaComponent(alpha),
         ])
+    }
+
+    /// The unrotated box of rects, ellipses and text.
+    var box: CGRect? {
+        switch kind {
+        case .rect(let r), .ellipse(let r): return r
+        case .text(let s, let origin): return CGRect(origin: origin, size: attributedText(s).size())
+        default: return nil
+        }
+    }
+
+    private func rotationTransform(around c: CGPoint) -> CGAffineTransform {
+        CGAffineTransform(translationX: c.x, y: c.y).rotated(by: rotation).translatedBy(x: -c.x, y: -c.y)
     }
 
     var path: CGPath {
@@ -47,26 +78,33 @@ struct Shape {
             p.addLine(to: Self.arrowGeometry(a, b, lineWidth).shaftEnd)
             return p
         case .rect(let r):
-            return CGPath(rect: r, transform: nil)
+            var t = rotationTransform(around: CGPoint(x: r.midX, y: r.midY))
+            return CGPath(rect: r, transform: &t)
         case .ellipse(let r):
-            return CGPath(ellipseIn: r, transform: nil)
-        case .text(let s, let origin):
-            return CGPath(rect: CGRect(origin: origin, size: attributedText(s).size()), transform: nil)
+            var t = rotationTransform(around: CGPoint(x: r.midX, y: r.midY))
+            return CGPath(ellipseIn: r, transform: &t)
+        case .text:
+            let r = box!
+            var t = rotationTransform(around: CGPoint(x: r.midX, y: r.midY))
+            return CGPath(rect: r, transform: &t)
         }
     }
 
-    var bounds: CGRect {
-        var r = path.boundingBoxOfPath
+    /// Tight geometric box, used for selection.
+    var frame: CGRect {
         switch kind {
-        case .text:
-            return r.insetBy(dx: -4, dy: -4)
         case .arrow(let a, let b):
-            r = r.union(Self.arrowGeometry(a, b, lineWidth).head.boundingBoxOfPath)
+            return path.boundingBoxOfPath.union(Self.arrowGeometry(a, b, lineWidth).head.boundingBoxOfPath)
         default:
-            break
+            return path.boundingBoxOfPath
         }
+    }
+
+    /// Everything the shape paints, used for redraw invalidation.
+    var bounds: CGRect {
+        if isText { return frame.insetBy(dx: -4, dy: -4) }
         let pad = lineWidth / 2 + (glow ? 24 : 3)
-        return r.insetBy(dx: -pad, dy: -pad)
+        return frame.insetBy(dx: -pad, dy: -pad)
     }
 
     var isMeaningful: Bool {
@@ -77,6 +115,76 @@ struct Shape {
         case .text(let s, _): return !s.isEmpty
         }
     }
+
+    // MARK: Transforms
+
+    /// Moves and scales (no rotation or skew).
+    func applying(_ t: CGAffineTransform) -> Shape {
+        var s = self
+        switch kind {
+        case .stroke(let points):
+            s.kind = .stroke(points.map { $0.applying(t) })
+        case .line(let a, let b):
+            s.kind = .line(a.applying(t), b.applying(t))
+        case .arrow(let a, let b):
+            s.kind = .arrow(a.applying(t), b.applying(t))
+        case .rect, .ellipse:
+            let r = box!
+            let center = CGPoint(x: r.midX, y: r.midY).applying(t)
+            let size = CGSize(width: r.width * abs(t.a), height: r.height * abs(t.d))
+            let moved = CGRect(x: center.x - size.width / 2, y: center.y - size.height / 2, width: size.width, height: size.height)
+            if case .rect = kind { s.kind = .rect(moved) } else { s.kind = .ellipse(moved) }
+        case .text(let string, _):
+            let r = box!
+            let center = CGPoint(x: r.midX, y: r.midY).applying(t)
+            if abs(abs(t.d) - 1) > 0.0001 { s.fontSize = max(8, font.pointSize * abs(t.d)) }
+            let size = s.attributedText(string).size()
+            s.kind = .text(string, CGPoint(x: center.x - size.width / 2, y: center.y - size.height / 2))
+        }
+        return s
+    }
+
+    /// Replaces the unrotated box of a rect, ellipse or text, keeping its rotation.
+    func withBox(_ r: CGRect) -> Shape {
+        var s = self
+        switch kind {
+        case .rect: s.kind = .rect(r)
+        case .ellipse: s.kind = .ellipse(r)
+        case .text(let string, _):
+            if let old = box, old.height > 0 { s.fontSize = max(8, font.pointSize * r.height / old.height) }
+            let size = s.attributedText(string).size()
+            s.kind = .text(string, CGPoint(x: r.midX - size.width / 2, y: r.midY - size.height / 2))
+        default: break
+        }
+        return s
+    }
+
+    func rotated(by angle: CGFloat, around pivot: CGPoint) -> Shape {
+        let t = CGAffineTransform(translationX: pivot.x, y: pivot.y).rotated(by: angle).translatedBy(x: -pivot.x, y: -pivot.y)
+        var s = self
+        switch kind {
+        case .stroke(let points):
+            s.kind = .stroke(points.map { $0.applying(t) })
+        case .line(let a, let b):
+            s.kind = .line(a.applying(t), b.applying(t))
+        case .arrow(let a, let b):
+            s.kind = .arrow(a.applying(t), b.applying(t))
+        case .rect, .ellipse, .text:
+            let r = box!
+            let center = CGPoint(x: r.midX, y: r.midY).applying(t)
+            let moved = r.offsetBy(dx: center.x - r.midX, dy: center.y - r.midY)
+            switch kind {
+            case .rect: s.kind = .rect(moved)
+            case .ellipse: s.kind = .ellipse(moved)
+            case .text(let string, _): s.kind = .text(string, moved.origin)
+            default: break
+            }
+            s.rotation += angle
+        }
+        return s
+    }
+
+    // MARK: Rendering
 
     func draw(in ctx: CGContext, alpha: CGFloat = 1) {
         let paint = color.withAlphaComponent((highlighter ? 0.4 : 1) * alpha).cgColor
@@ -92,8 +200,10 @@ struct Shape {
         }
 
         switch kind {
-        case .text(let s, let origin):
-            attributedText(s, alpha: alpha).draw(at: origin)
+        case .text(let s, _):
+            let r = box!
+            ctx.concatenate(rotationTransform(around: CGPoint(x: r.midX, y: r.midY)))
+            attributedText(s, alpha: alpha).draw(at: r.origin)
         case .arrow(let a, let b):
             let g = Self.arrowGeometry(a, b, lineWidth)
             ctx.move(to: a)
@@ -123,7 +233,7 @@ struct Shape {
         guard bounds.insetBy(dx: -radius, dy: -radius).contains(point) else { return false }
         switch kind {
         case .text:
-            return true
+            return path.contains(point) || radius > 0
         case .arrow(let a, let b) where Self.arrowGeometry(a, b, lineWidth).head.contains(point):
             return true
         default:

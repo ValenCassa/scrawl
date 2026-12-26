@@ -20,17 +20,36 @@ All of these can be changed or removed in **Settings → Shortcuts**.
 
 | Key | Action |
 | --- | --- |
+| V | Select |
 | P / H / L / A / R / O / T / X / E | Pen, highlighter, line, arrow, rectangle, ellipse, text, laser pointer, eraser |
 | 1–8 | Colors (edit them in Settings → Colors) |
 | [ / ] | Thinner / thicker |
 | F | Fill rectangles and ellipses |
 | W / B | Whiteboard / blackboard background |
+| ⌫ | Delete selection |
+| ⌘D / ⌘A | Duplicate selection / select all |
+| ← ↑ → ↓ | Nudge selection (hold ⇧ for 10pt) |
 | ⌘Z / ⇧⌘Z | Undo / redo |
-| ⌫ | Clear everything |
+| ⌘⌫ | Clear everything |
 | Tab | Show / hide the toolbar |
-| Esc | Stop drawing (always works) |
+| Esc | Deselect, then stop drawing (always works) |
 
 While dragging, hold **⇧** for straight 45° lines, squares and circles, and **⌥** to draw shapes from the center.
+
+### Selecting and editing, like Excalidraw
+
+- Click a shape to select it. Drag it to move, drag a corner to resize, drag the circle above it to rotate. Hold ⇧ to lock the axis, keep proportions, or snap rotation to 15°.
+- ⇧-click adds or removes shapes; drag on empty space to box-select.
+- Changing color, stroke or fill while something is selected restyles it.
+- Double-click text to edit it. Double-click empty space to add text.
+
+### Text
+
+Press **T** (or pick the text tool), then click where the text should go and type. **↩** finishes, **⇧↩** adds a line. Text uses [Excalifont](https://plus.excalidraw.com/excalifont) (OFL-1.1), bundled with the app.
+
+## Automation
+
+`scrawl://toggle`, `scrawl://start`, `scrawl://stop` and `scrawl://settings` work from Raycast, Shortcuts or a Stream Deck. Use `open -g "scrawl://toggle"` so the app you're presenting stays in front.
 
 ## Settings
 
@@ -50,8 +69,9 @@ Open them from the menu bar icon, or by launching Scrawl again if you hid the ic
 Sources/Scrawl/
   AppDelegate.swift        menu bar item, settings window
   OverlayController.swift  one transparent panel per display, enter/exit, key → action
-  CanvasView.swift         drawing, mouse, eraser, text, laser, undo
-  Shape.swift              shape model, rendering, hit testing
+  CanvasView.swift         drawing, selection, eraser, text, laser, undo
+  Shape.swift              shape model, rendering, hit testing, transforms
+  Fonts.swift              registers the bundled Excalifont
   Toolbar.swift            floating SwiftUI toolbar
   Settings.swift           persisted preferences, launch at login
   SettingsView.swift       settings window

@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSEvent.isMouseCoalescingEnabled = false
+        Fonts.registerBundled()
 
         HotKeyCenter.shared.onPress = { [weak self] in self?.overlay.toggle() }
         HotKeyCenter.shared.update(settings.toggleShortcut)
@@ -36,6 +37,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         openSettings()
         return false
+    }
+
+    /// scrawl://toggle, scrawl://start, scrawl://stop, scrawl://settings (handy for Stream Deck, Raycast, Shortcuts).
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls where url.scheme == "scrawl" {
+            switch url.host {
+            case "toggle": overlay.toggle()
+            case "start": overlay.enter()
+            case "stop": overlay.exit()
+            case "settings": openSettings()
+            default: break
+            }
+        }
     }
 
     private func setUpStatusItem() {
@@ -90,10 +104,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             window.title = "Scrawl Settings"
             window.styleMask = [.titled, .closable, .miniaturizable]
             window.isReleasedWhenClosed = false
+            window.delegate = self
+            window.setContentSize(NSSize(width: 500, height: 620))
             window.center()
             settingsWindow = window
         }
-        NSApp.activate()
+        // Menu bar apps can't reliably come to the front, so act like a regular app while settings is open.
+        NSApp.setActivationPolicy(.regular)
+        if NSApp.mainMenu == nil { NSApp.mainMenu = Self.makeMainMenu() }
+        NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
+        settingsWindow?.orderFrontRegardless()
+    }
+
+    private static func makeMainMenu() -> NSMenu {
+        let main = NSMenu()
+
+        let appItem = NSMenuItem()
+        let appMenu = NSMenu()
+        appMenu.addItem(withTitle: "Hide Scrawl", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "Quit Scrawl", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appItem.submenu = appMenu
+        main.addItem(appItem)
+
+        let windowItem = NSMenuItem()
+        let windowMenu = NSMenu(title: "Window")
+        windowMenu.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        windowMenu.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        windowItem.submenu = windowMenu
+        main.addItem(windowItem)
+
+        return main
+    }
+}
+
+extension AppDelegate: NSWindowDelegate {
+    func windowWillClose(_ notification: Notification) {
+        guard (notification.object as? NSWindow) === settingsWindow else { return }
+        NSApp.setActivationPolicy(.accessory)
     }
 }

@@ -10,7 +10,6 @@ final class ToolbarPanel: NSPanel {
         hasShadow = true
         level = NSWindow.Level(rawValue: NSWindow.Level.screenSaver.rawValue + 1)
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-        isFloatingPanel = true
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
         animationBehavior = .none
@@ -31,8 +30,52 @@ final class ToolbarPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
+/// The app is never active, so cursor rects don't apply; set the cursor by hand from an always-on tracking area.
 private final class FirstClickHostingView<Content: View>: NSHostingView<Content> {
+    private var cursorArea: NSTrackingArea?
+
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let cursorArea { removeTrackingArea(cursorArea) }
+        let area = NSTrackingArea(
+            rect: .zero,
+            options: [.mouseMoved, .mouseEnteredAndExited, .cursorUpdate, .activeAlways, .inVisibleRect],
+            owner: self
+        )
+        addTrackingArea(area)
+        cursorArea = area
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        super.mouseEntered(with: event)
+        updateCursor(event)
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        super.mouseMoved(with: event)
+        updateCursor(event)
+    }
+
+    override func cursorUpdate(with event: NSEvent) {
+        updateCursor(event)
+    }
+
+    private func updateCursor(_ event: NSEvent) {
+        let point = convert(event.locationInWindow, from: nil)
+        let overHandle = hitTest(point).map { $0 is DragHandleView } ?? false
+        (overHandle ? NSCursor.openHand : NSCursor.arrow).set()
+    }
+}
+
+private final class DragHandleView: NSView {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func mouseDown(with event: NSEvent) {
+        NSCursor.closedHand.set()
+        window?.performDrag(with: event)
+        NSCursor.openHand.set()
+    }
 }
 
 private struct ToolbarView: View {
@@ -162,12 +205,6 @@ private struct Separator: View {
 }
 
 private struct DragHandle: NSViewRepresentable {
-    final class HandleView: NSView {
-        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-        override func mouseDown(with event: NSEvent) { window?.performDrag(with: event) }
-        override func resetCursorRects() { addCursorRect(bounds, cursor: .openHand) }
-    }
-
-    func makeNSView(context: Context) -> HandleView { HandleView() }
-    func updateNSView(_ nsView: HandleView, context: Context) {}
+    func makeNSView(context: Context) -> DragHandleView { DragHandleView() }
+    func updateNSView(_ nsView: DragHandleView, context: Context) {}
 }
