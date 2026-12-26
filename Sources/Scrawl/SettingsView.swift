@@ -54,6 +54,10 @@ private struct GeneralTab: View {
 
             Section("Drawing") {
                 Toggle("Show toolbar when drawing starts", isOn: $settings.showToolbar)
+                Toggle(isOn: $settings.returnToSelect) {
+                    Text("Switch to Select after drawing a shape")
+                    Text("Like Excalidraw: the new shape is selected so you can move or resize it. Pen, highlighter, laser and eraser stay active.")
+                }
                 Toggle(isOn: $settings.keepDrawings) {
                     Text("Keep drawings after exiting")
                     Text("Off: every session starts with a clean screen.")

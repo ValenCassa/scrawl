@@ -34,6 +34,10 @@ final class Settings: ObservableObject {
         didSet { defaults.set(keepDrawings, forKey: "keepDrawings") }
     }
 
+    @Published var returnToSelect: Bool {
+        didSet { defaults.set(returnToSelect, forKey: "returnToSelect") }
+    }
+
     @Published var showMenuBarIcon: Bool {
         didSet { defaults.set(showMenuBarIcon, forKey: "showMenuBarIcon") }
     }
@@ -53,6 +57,7 @@ final class Settings: ObservableObject {
         palette = storedPalette.count == Self.defaultPalette.count ? storedPalette : Self.defaultPalette
         showToolbar = defaults.object(forKey: "showToolbar") as? Bool ?? true
         keepDrawings = defaults.bool(forKey: "keepDrawings")
+        returnToSelect = defaults.object(forKey: "returnToSelect") as? Bool ?? true
         showMenuBarIcon = defaults.object(forKey: "showMenuBarIcon") as? Bool ?? true
         launchAtLogin = SMAppService.mainApp.status == .enabled
     }

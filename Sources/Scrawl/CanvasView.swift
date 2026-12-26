@@ -237,7 +237,16 @@ final class CanvasView: NSView, NSTextViewDelegate {
         case .select:
             selectMouseDown(at: p, event: event)
         case .text:
-            startText(at: p)
+            // One click on existing text selects it (double-click edits); elsewhere it starts new text.
+            if let hit = shapes.last(where: { $0.isText && $0.hit(p, radius: 0) }) {
+                state.tool = .select
+                selection = [hit.id]
+                beginSelectionDrag()
+                selectionDrag = .move(originals: selectedOriginals)
+                needsDisplay = true
+            } else {
+                beginText(at: p, editing: nil)
+            }
         case .eraser:
             pushUndo()
             erasedAny = false
@@ -293,12 +302,21 @@ final class CanvasView: NSView, NSTextViewDelegate {
                 if shape.isMeaningful {
                     pushUndo()
                     shapes.append(shape)
+                    if !state.tool.isFreehand { selectAfterDrawing(shape) }
                 }
                 invalidate(shape)
             }
             current = nil
         }
         refreshCursor()
+    }
+
+    /// Excalidraw-style: after a shape, hand back the Select tool with that shape selected.
+    private func selectAfterDrawing(_ shape: Shape) {
+        guard Settings.shared.returnToSelect else { return }
+        state.tool = .select
+        selection = [shape.id]
+        needsDisplay = true
     }
 
     private func buildShape(to p: CGPoint, flags: NSEvent.ModifierFlags) -> Shape? {
@@ -377,8 +395,9 @@ final class CanvasView: NSView, NSTextViewDelegate {
         return OrientedBox(rect: union.insetBy(dx: -pad, dy: -pad))
     }
 
+    /// Outlines win over interiors, so a shape sitting inside a big box stays clickable.
     private func topShape(at p: CGPoint) -> Shape? {
-        shapes.last { $0.hit(p, radius: 6) }
+        shapes.last { $0.hit(p, radius: 6) } ?? shapes.last { $0.canFill && $0.path.contains(p) }
     }
 
     private func localCorner(_ handle: Handle, of rect: CGRect) -> CGPoint {
@@ -814,7 +833,11 @@ final class CanvasView: NSView, NSTextViewDelegate {
         shape.kind = .text(text, origin)
         if !editingExistingText { pushUndo() }
         shapes.append(shape)
-        if state.tool == .select { selection = [shape.id] }
+        if state.tool == .select {
+            selection = [shape.id]
+        } else if state.tool == .text {
+            selectAfterDrawing(shape)
+        }
         needsDisplay = true
     }
 

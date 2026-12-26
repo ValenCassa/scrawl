@@ -38,10 +38,11 @@ While dragging, hold **⇧** for straight 45° lines, squares and circles, and *
 
 ### Selecting and editing, like Excalidraw
 
-- Click a shape to select it. Drag it to move, drag a corner to resize, drag the circle above it to rotate. Hold ⇧ to lock the axis, keep proportions, or snap rotation to 15°.
+- After you draw a rectangle, ellipse, line, arrow or text, Scrawl switches to Select with the new shape selected, like Excalidraw. Pen, highlighter, laser and eraser stay active. Turn this off in Settings.
+- Click a shape to select it (clicking inside an empty rectangle or ellipse works too). Drag it to move, drag a corner to resize, drag the circle above it to rotate. Hold ⇧ to lock the axis, keep proportions, or snap rotation to 15°.
 - ⇧-click adds or removes shapes; drag on empty space to box-select.
 - Changing color, stroke or fill while something is selected restyles it.
-- Double-click text to edit it. Double-click empty space to add text.
+- One click on text selects it; double-click to edit it. Double-click empty space to add text.
 
 ### Text
 
