@@ -19,13 +19,17 @@ curl -fsSL https://raw.githubusercontent.com/ValenCassa/scrawl/main/install.sh |
 
 Requires macOS 14+. No Accessibility or Screen Recording permission is needed.
 
+### Updates
+
+Scrawl checks GitHub for a new release on launch and every 6 hours. When one is out, **Update to X.Y.Z…** appears at the top of the menu bar menu; it downloads the release, swaps the app in place and relaunches. You can also use **Check for Updates…**, the Updates section in Settings, or `scrawl://update`. Automatic checks can be turned off in Settings.
+
 ### From a clone
 
 ```sh
 make install   # build, copy to ~/Applications and open
 make run       # build and run from ./build
 make dev       # swift run
-make publish   # zip the app and create a GitHub release for the version in Info.plist
+make publish   # zip the app and create a GitHub release for the version in Info.plist (bump it first)
 make icons     # regenerate the icons from Resources/Art/scribble-source.png
 ```
 
@@ -65,7 +69,7 @@ Press **T** (or pick the text tool), then click where the text should go and typ
 
 ## Automation
 
-`scrawl://toggle`, `scrawl://start`, `scrawl://stop` and `scrawl://settings` work from Raycast, Shortcuts or a Stream Deck. Use `open -g "scrawl://toggle"` so the app you're presenting stays in front.
+`scrawl://toggle`, `scrawl://start`, `scrawl://stop`, `scrawl://settings` and `scrawl://update` work from Raycast, Shortcuts or a Stream Deck. Use `open -g "scrawl://toggle"` so the app you're presenting stays in front.
 
 ## Settings
 
