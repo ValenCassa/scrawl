@@ -14,5 +14,5 @@ cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/Fonts/* "$APP/Contents/Resources/"
 cp Resources/AppIcon.icns Resources/Art/scribble.png "$APP/Contents/Resources/"
 
-codesign --force --sign - "$APP" >/dev/null
+codesign --force --sign - "$APP" >/dev/null 2>&1
 echo "Built $APP"
