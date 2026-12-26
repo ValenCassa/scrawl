@@ -12,6 +12,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/Scrawl" "$APP/Contents/MacOS/Scrawl"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/Fonts/* "$APP/Contents/Resources/"
+cp Resources/AppIcon.icns Resources/Art/scribble.png "$APP/Contents/Resources/"
 
 codesign --force --sign - "$APP" >/dev/null
 echo "Built $APP"

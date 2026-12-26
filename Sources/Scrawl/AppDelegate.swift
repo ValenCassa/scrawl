@@ -62,10 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func updateStatusIcon(active: Bool) {
-        let name = active ? "pencil.tip.crop.circle.fill" : "pencil.tip.crop.circle"
-        let image = NSImage(systemSymbolName: name, accessibilityDescription: "Scrawl")
-        image?.isTemplate = true
-        statusItem?.button?.image = image
+        statusItem?.button?.image = Assets.menuBarIcon(active: active)
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
