@@ -3,13 +3,15 @@ import SwiftUI
 
 /// Floating toolbar. It never becomes key, so the keyboard stays with the canvas.
 final class ToolbarPanel: NSPanel {
+    /// Transparent margin around the bar for its shadow; the system window shadow adds a visible rim.
+    static let shadowMargin: CGFloat = 16
     private let hover = ToolbarHover()
 
     init(state: DrawState, settings: Settings, controller: OverlayController) {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         isOpaque = false
         backgroundColor = .clear
-        hasShadow = true
+        hasShadow = false
         level = NSWindow.Level(rawValue: NSWindow.Level.screenSaver.rawValue + 1)
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         hidesOnDeactivate = false
@@ -187,12 +189,11 @@ private struct ToolbarView: View {
         .padding(.vertical, 5)
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color(white: 0.08).opacity(0.88))
+                .fill(Color(white: 0.08).opacity(0.9))
+                .shadow(color: .black.opacity(0.3), radius: 10, y: 4)
         )
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(.white.opacity(0.12))
-        )
+        // Room for the shadow inside the transparent panel.
+        .padding(ToolbarPanel.shadowMargin)
         .coordinateSpace(name: toolbarSpace)
         .onPreferenceChange(HoverFramesKey.self) { frames in hover.frames = frames }
         .environment(\.colorScheme, .dark)

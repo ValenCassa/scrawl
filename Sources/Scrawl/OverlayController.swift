@@ -169,7 +169,8 @@ final class OverlayController {
         toolbar = panel
         let size = panel.frame.size
         let visible = screen.visibleFrame
-        panel.setFrameOrigin(NSPoint(x: visible.midX - size.width / 2, y: visible.maxY - size.height - 16))
+        let gap = 16 - ToolbarPanel.shadowMargin
+        panel.setFrameOrigin(NSPoint(x: visible.midX - size.width / 2, y: visible.maxY - size.height - gap))
         panel.orderFrontRegardless()
     }
 
