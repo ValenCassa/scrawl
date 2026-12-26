@@ -7,12 +7,27 @@ Press a global shortcut (default **⌥⇧D**) and a transparent layer covers eve
 ## Install
 
 ```sh
-make install   # builds Scrawl.app, copies it to ~/Applications and opens it
+curl -fsSL https://raw.githubusercontent.com/ValenCassa/scrawl/main/install.sh | bash
 ```
 
-Other targets: `make run` (build and run from `./build`), `make dev` (`swift run`), `make clean`.
+This installs Scrawl to `~/Applications` and opens it. Run it again to update. On Apple Silicon it downloads the latest release; on Intel Macs it builds from source, which needs the Xcode Command Line Tools.
 
-Requires macOS 14+ and the Xcode command line tools. No Accessibility or Screen Recording permission is needed.
+```sh
+curl -fsSL https://raw.githubusercontent.com/ValenCassa/scrawl/main/install.sh | bash -s -- --source     # always build from source
+curl -fsSL https://raw.githubusercontent.com/ValenCassa/scrawl/main/install.sh | bash -s -- --uninstall  # remove app and settings
+```
+
+Requires macOS 14+. No Accessibility or Screen Recording permission is needed.
+
+### From a clone
+
+```sh
+make install   # build, copy to ~/Applications and open
+make run       # build and run from ./build
+make dev       # swift run
+make publish   # zip the app and create a GitHub release for the version in Info.plist
+make icons     # regenerate the icons from Resources/Art/scribble-source.png
+```
 
 ## Default keys while drawing
 
