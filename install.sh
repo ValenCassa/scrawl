@@ -15,8 +15,13 @@ BUNDLE_ID="dev.valentin.scrawl"
 INSTALL_DIR="${SCRAWL_INSTALL_DIR:-$HOME/Applications}"
 APP="$INSTALL_DIR/Scrawl.app"
 
-bold() { printf '\033[1m%s\033[0m\n' "$1"; }
-fail() { printf '\033[31merror:\033[0m %s\n' "$1" >&2; exit 1; }
+if [ -t 1 ]; then
+    bold() { printf '\033[1m%s\033[0m\n' "$1"; }
+    fail() { printf '\033[31merror:\033[0m %s\n' "$1" >&2; exit 1; }
+else
+    bold() { printf '%s\n' "$1"; }
+    fail() { printf 'error: %s\n' "$1" >&2; exit 1; }
+fi
 
 mode=install
 for arg in "$@"; do
